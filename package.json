@@ -2,12 +2,13 @@
   "name": "tuning-math",
   "version": "0.1.0",
   "private": false,
-  "description": "Equal temperament vs just & Pythagorean ratios — a tiny CLI for classical tuning nerds.",
+  "description": "Equal temperament vs just & Pythagorean ratios \u2014 a tiny CLI for classical tuning nerds.",
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "lint": "tsc -p tsconfig.json --noEmit",
-    "start": "tsx src/main.ts"
+    "lint": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "start": "tsx src/main.ts",
+    "test": "node --import tsx --test test/*.test.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
