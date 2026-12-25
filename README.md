@@ -3,7 +3,7 @@
 A tiny CLI that prints a **12-degree tuning table** comparing:
 
 - **12-tone equal temperament** (the modern piano compromise),
-- a **just-intuition** major-scale ratio column (with one deliberately spicy minor second so the table is not boring),
+- a **just-intonation** major-scale ratio column (with one deliberately spicy minor second so the table is not boring),
 - **Pythagorean** ratios for all twelve degrees, built only from pure fifths (3/2) and octaves, from F (one fifth down) to F# (six up), plus the Pythagorean comma they leave behind,
 - two **historical temperaments**, quarter-comma meantone and Werckmeister III, with the size of the major third above every note.
 
