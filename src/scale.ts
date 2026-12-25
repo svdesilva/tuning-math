@@ -15,6 +15,8 @@ import {
 export interface Tuning {
   name: string;
   cents: number[];
+  /** Exact fractions for each degree, when the tuning is defined by ratios rather than by cents. */
+  ratios?: string[];
 }
 
 const fromTemperament = (t: Temperament): Tuning => ({ name: t.name, cents: [...t.cents] });
@@ -25,10 +27,12 @@ export const tunings: Record<string, Tuning> = {
   just: {
     name: "Just intonation (5-limit, C major)",
     cents: Array.from({ length: 12 }, (_, d) => cents(parseFraction(justMajor[d] ?? "1/1"))),
+    ratios: Array.from({ length: 12 }, (_, d) => justMajor[d] ?? "1/1"),
   },
   pythagorean: {
     name: "Pythagorean",
     cents: Array.from({ length: 12 }, (_, d) => cents(pythagorean(d).ratio)),
+    ratios: Array.from({ length: 12 }, (_, d) => pythagorean(d).fraction),
   },
   meantone: fromTemperament(quarterCommaMeantone),
   werckmeister: fromTemperament(werckmeisterIII),

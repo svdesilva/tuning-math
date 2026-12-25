@@ -102,6 +102,38 @@ A4 (MIDI 69) is the anchor, as it is for an orchestra, so C is the note that mov
 
 ---
 
+## Scala export
+
+`export scl` writes any of the tunings as a Scala scale file, the `.scl` format most retunable synths and samplers read (Surge, Pianoteq, Kontakt, Serum, Ableton's Microtuner...). Redirect it into a file and load it:
+
+```bash
+npm run start -- export scl meantone > meantone.scl
+```
+
+```text
+! meantone.scl
+!
+Quarter-comma meantone (tuning-math)
+ 12
+!
+ 76.04900
+ 193.15686
+ 310.26471
+ 386.31371
+ 503.42157
+ 579.47057
+ 696.57843
+ 772.62743
+ 889.73529
+ 1006.84314
+ 1082.89214
+ 2/1
+```
+
+The format lists the degrees above 1/1 up to and including the octave; a value with a decimal point is in cents, anything else a ratio. Tunings defined by ratios (`just`, `pythagorean`) export exact fractions, `256/243` rather than `90.22500`, so nothing is lost. `toScala(tuning, filename)` and its inverse `parseScala(text)` are exported from `src/scala.ts`; the tests round-trip every tuning through both. Which key the file lands on is up to the synth's keyboard mapping (`scale` above tells you the frequencies if you want to check).
+
+---
+
 ## Roadmap
 
 - Export CSV for plotting in Desmos / Observable.

@@ -15,6 +15,7 @@ import {
   werckmeisterIII,
 } from "./tuning.js";
 import { noteName, parseNote, scale, tuning, tunings } from "./scale.js";
+import { toScala } from "./scala.js";
 
 /** "+3.91" / "-10.26": signed distance from equal temperament, for the temperament table. */
 const signed = (x: number): string => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}`;
@@ -155,12 +156,23 @@ const printScale = (args: string[]): void => {
   console.log(rows.join("\n"));
 };
 
+const EXPORT_USAGE = `Usage: tuning-math export scl <tuning>  (tunings: ${Object.keys(tunings).join(", ")})`;
+
+/** `export scl <tuning>`: a Scala .scl file on stdout, ready to redirect into a synth's tuning folder. */
+const printExport = (args: string[]): void => {
+  const [format, name, ...extra] = args;
+  if (format !== "scl" || name === undefined || extra.length > 0) throw new Error(EXPORT_USAGE);
+  const key = name.toLowerCase();
+  process.stdout.write(toScala(tuning(key), `${key}.scl`));
+};
+
 const main = (): void => {
   const [command, ...rest] = process.argv.slice(2);
   if (command === undefined) printTable();
   else if (command === "approx") printApprox(rest);
   else if (command === "scale") printScale(rest);
-  else throw new Error(`Unknown command: ${command}\n${APPROX_USAGE}\n${SCALE_USAGE}`);
+  else if (command === "export") printExport(rest);
+  else throw new Error(`Unknown command: ${command}\n${APPROX_USAGE}\n${SCALE_USAGE}\n${EXPORT_USAGE}`);
 };
 
 try {
