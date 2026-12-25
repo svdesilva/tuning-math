@@ -134,6 +134,43 @@ The format lists the degrees above 1/1 up to and including the octave; a value w
 
 ---
 
+## Beat rates
+
+`beats` turns a tuning into what a tuner hears. Two notes a near-pure interval apart have partials that almost coincide (the 5th partial of C4 and the 4th of E4 for a major third), and any mistuning is heard as a beating at the difference of those two frequencies. Pure intervals do not beat; tempered ones beat at a rate that follows directly from the frequencies, which is how a temperament is set by ear.
+
+```bash
+npm run start -- beats C4 E4                       # one interval in equal temperament
+npm run start -- beats C4 E4 --tuning just         # the same notes in just intonation: 0.00
+npm run start -- beats                             # the tuner's table from F3 (also --tuning, --root, --a4)
+```
+
+```text
+# Beats between C4 and E4 (12-tone equal temperament, A4 = 440 Hz)
+
+C4 = 261.63 Hz, E4 = 329.63 Hz: an interval of 400.00 cents.
+Nearest pure interval: 5:4, which this is 13.69 cents wide.
+Coinciding partials: 5 × C4 = 1308.13 Hz and 4 × E4 = 1318.51 Hz.
+Beat rate: 10.38 beats per second.
+```
+
+Without notes it prints the intervals a tuner checks while laying the temperament octave, F3 to F4:
+
+```text
+# Beat rates in 12-tone equal temperament, from F3 (A4 = 440 Hz)
+
+| Lower | M3 | beats/s | P4 | beats/s | P5 | beats/s | M6 | beats/s |
+|------|-----|-------:|-----|-------:|-----|-------:|-----|-------:|
+| F3 | A3 | 6.93 | A#3 | 0.79 | C4 | 0.59 | D4 | 7.92 |
+| F#3 | A#3 | 7.34 | B3 | 0.84 | C#4 | 0.63 | D#4 | 8.39 |
+| G3 | B3 | 7.78 | C4 | 0.89 | D4 | 0.66 | E4 | 8.89 |
+...
+| C4 | E4 | 10.38 | F4 | 1.18 | G4 | 0.89 | A4 | 11.87 |
+```
+
+Those are the numbers in the tuning manuals: F3–A3 beats about 7 times a second, F3–C4 about 0.6, and in equal temperament every column climbs by 2^(1/12) per semitone, the smooth ladder a tuner listens for. `--tuning just` turns most of the table to zeros and exposes the D–A wolf (40/27, 11 beats a second); `--tuning meantone` makes the thirds pure, the fifths beat two or three times a second, and G♯–E♭ howl at 12.85. The partials used are the lowest pair a tuner can hear (both at most the 8th) that the interval comes closest to, so a Pythagorean third counts as a wide 5:4 rather than a nearly pure 14:11; only intervals with no such pair, such as a semitone (16:15), fall back to higher partials. `beatRate(lowerHz, upperHz)`, `coincidences(...)`, `noteBeats(tuning, lower, upper, a4)` and `beatTable(tuning, root, a4)` are exported from `src/beats.ts`.
+
+---
+
 ## Roadmap
 
 - Export CSV for plotting in Desmos / Observable.

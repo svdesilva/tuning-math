@@ -14,8 +14,9 @@ import {
   quarterCommaMeantone,
   werckmeisterIII,
 } from "./tuning.js";
-import { noteName, parseNote, scale, tuning, tunings } from "./scale.js";
+import { type Tuning, noteName, parseNote, scale, tuning, tunings } from "./scale.js";
 import { toScala } from "./scala.js";
+import { TUNER_INTERVALS, beatTable, coincidences, noteBeats } from "./beats.js";
 
 /** "+3.91" / "-10.26": signed distance from equal temperament, for the temperament table. */
 const signed = (x: number): string => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}`;
@@ -166,13 +167,83 @@ const printExport = (args: string[]): void => {
   process.stdout.write(toScala(tuning(key), `${key}.scl`));
 };
 
+const BEATS_USAGE = [
+  "Usage: tuning-math beats <lower> <upper> [--tuning et] [--a4 440]   beat rate between two notes",
+  `       tuning-math beats [--tuning et] [--root F3] [--a4 440]       tuner's table of thirds, fourths, fifths and sixths  (tunings: ${Object.keys(tunings).join(", ")})`,
+].join("\n");
+
+const wideOrNarrow = (offsetCents: number): string => (Math.abs(offsetCents) < 0.005 ? "pure" : offsetCents > 0 ? "wide" : "narrow");
+
+/** `beats <lower> <upper>`: the partials that nearly coincide and how fast they beat. */
+const printNoteBeats = (t: Tuning, lower: number, upper: number, a4: number): void => {
+  const b = noteBeats(t, lower, upper, a4);
+  const rows: string[] = [];
+  rows.push(`# Beats between ${b.lower.name} and ${b.upper.name} (${t.name}, A4 = ${a4} Hz)`);
+  rows.push("");
+  rows.push(`${b.lower.name} = ${b.lower.hz.toFixed(2)} Hz, ${b.upper.name} = ${b.upper.hz.toFixed(2)} Hz: an interval of ${b.intervalCents.toFixed(2)} cents.`);
+  if (b.beats === undefined) {
+    rows.push("No partials up to the 16th come within 50 cents of coinciding, so there is no beat rate to count.");
+  } else {
+    const c = b.beats;
+    rows.push(
+      `Nearest pure interval: ${c.lowerPartial}:${c.upperPartial}, which this is ${Math.abs(c.offsetCents).toFixed(2)} cents ${wideOrNarrow(c.offsetCents)}.`,
+    );
+    rows.push(
+      `Coinciding partials: ${c.lowerPartial} × ${b.lower.name} = ${c.lowerPartialHz.toFixed(2)} Hz and ${c.upperPartial} × ${b.upper.name} = ${c.upperPartialHz.toFixed(2)} Hz.`,
+    );
+    rows.push(`Beat rate: ${c.beatsPerSecond.toFixed(2)} beats per second.`);
+    rows.push("");
+    rows.push(`| ${b.lower.name} partial | ${b.upper.name} partial | Hz | Hz | Beats/s | Cents |`);
+    rows.push("|---:|---:|---:|---:|---:|---:|");
+    for (const p of coincidences(b.lower.hz, b.upper.hz)) {
+      rows.push(
+        `| ${p.lowerPartial} | ${p.upperPartial} | ${p.lowerPartialHz.toFixed(2)} | ${p.upperPartialHz.toFixed(2)} | ${p.beatsPerSecond.toFixed(2)} | ${signed(p.offsetCents)} |`,
+      );
+    }
+  }
+  console.log(rows.join("\n"));
+};
+
+/** `beats` with no notes: the beat rates a tuner checks across one octave. */
+const printBeatTable = (t: Tuning, root: number, a4: number): void => {
+  const rows: string[] = [];
+  rows.push(`# Beat rates in ${t.name}, from ${noteName(root)} (A4 = ${a4} Hz)`);
+  rows.push("");
+  rows.push(`| Lower | ${TUNER_INTERVALS.map((iv) => `${iv.name} | beats/s`).join(" | ")} |`);
+  rows.push(`|------|${TUNER_INTERVALS.map(() => "-----|-------:").join("|")}|`);
+  for (const row of beatTable(t, root, a4)) {
+    const cells = row.intervals.map((b) => `${b.upper.name} | ${b.beats ? b.beats.beatsPerSecond.toFixed(2) : "—"}`);
+    rows.push(`| ${row.lower.name} | ${cells.join(" | ")} |`);
+  }
+  rows.push("");
+  rows.push("Beats per second between the lowest coinciding partials (5:4 for the third, 4:3, 3:2 and 5:3). A pure interval beats at 0.");
+  rows.push("In equal temperament each column rises by a factor of 2^(1/12) per semitone, the even ladder a tuner listens for.");
+  console.log(rows.join("\n"));
+};
+
+const printBeats = (args: string[]): void => {
+  let parsed: ReturnType<typeof takeOptions>;
+  try {
+    parsed = takeOptions(args, ["tuning", "root", "a4"]);
+  } catch (err) {
+    throw new Error(`${err instanceof Error ? err.message : String(err)}\n${BEATS_USAGE}`);
+  }
+  const { positional, options } = parsed;
+  const t = tuning(options.get("tuning") ?? "et");
+  const a4 = Number(options.get("a4") ?? "440");
+  if (positional.length === 2) printNoteBeats(t, parseNote(positional[0]!), parseNote(positional[1]!), a4);
+  else if (positional.length === 0) printBeatTable(t, parseNote(options.get("root") ?? "F3"), a4);
+  else throw new Error(BEATS_USAGE);
+};
+
 const main = (): void => {
   const [command, ...rest] = process.argv.slice(2);
   if (command === undefined) printTable();
   else if (command === "approx") printApprox(rest);
   else if (command === "scale") printScale(rest);
   else if (command === "export") printExport(rest);
-  else throw new Error(`Unknown command: ${command}\n${APPROX_USAGE}\n${SCALE_USAGE}\n${EXPORT_USAGE}`);
+  else if (command === "beats") printBeats(rest);
+  else throw new Error(`Unknown command: ${command}\n${APPROX_USAGE}\n${SCALE_USAGE}\n${EXPORT_USAGE}\n${BEATS_USAGE}`);
 };
 
 try {
