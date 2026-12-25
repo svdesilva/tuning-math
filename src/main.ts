@@ -3,10 +3,12 @@ import {
   SYNTONIC_COMMA,
   type Temperament,
   cents,
+  convergents,
   degreeName,
   etRatio,
   justMajor,
   majorThirds,
+  nearestRatio,
   parseFraction,
   pythagorean,
   quarterCommaMeantone,
@@ -48,7 +50,7 @@ const temperamentTable = (temperaments: Temperament[]): string[] => {
   return rows;
 };
 
-const main = (): void => {
+const printTable = (): void => {
   const rows: string[] = [];
   rows.push("# Tuning table (octave-relative)");
   rows.push("");
@@ -81,4 +83,42 @@ const main = (): void => {
   console.log(rows.join("\n"));
 };
 
-main();
+const APPROX_USAGE = "Usage: tuning-math approx <cents> [maxDenominator=32]";
+
+/** `approx <cents> [maxDen]`: the simple fractions that best describe an interval given in cents. */
+const printApprox = (args: string[]): void => {
+  const [rawCents, rawDen = "32"] = args;
+  const target = Number(rawCents);
+  const maxDen = Number(rawDen);
+  if (rawCents === undefined || !Number.isFinite(target) || !Number.isInteger(maxDen) || maxDen < 1) {
+    throw new Error(APPROX_USAGE);
+  }
+  const fmt = (x: number): string => (Math.abs(x) < 0.005 ? "0.00" : `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}`);
+  const rows: string[] = [];
+  rows.push(`# Simple ratios near ${target} cents (denominators up to ${maxDen})`);
+  rows.push("");
+  rows.push("| Convergent | Ratio | Cents | Error (cents) |");
+  rows.push("|-----------:|------:|------:|--------------:|");
+  convergents(target, maxDen).forEach((c, i) => {
+    rows.push(`| ${i + 1} | ${c.num}/${c.den} | ${c.cents.toFixed(2)} | ${fmt(c.errorCents)} |`);
+  });
+  const best = nearestRatio(target, maxDen);
+  rows.push("");
+  rows.push(`Nearest fraction with denominator ≤ ${maxDen}: ${best.num}/${best.den} (${best.cents.toFixed(2)} cents, ${fmt(best.errorCents)}).`);
+  rows.push("Each convergent beats every fraction with a smaller denominator; positive error means the fraction is sharp of the target.");
+  console.log(rows.join("\n"));
+};
+
+const main = (): void => {
+  const [command, ...rest] = process.argv.slice(2);
+  if (command === undefined) printTable();
+  else if (command === "approx") printApprox(rest);
+  else throw new Error(`Unknown command: ${command}\n${APPROX_USAGE}`);
+};
+
+try {
+  main();
+} catch (err) {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exitCode = 1;
+}

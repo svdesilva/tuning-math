@@ -5,10 +5,12 @@ import {
   PYTHAGOREAN_COMMA,
   SYNTONIC_COMMA,
   cents,
+  convergents,
   etRatio,
   fifthsFor,
   fromFifthChain,
   majorThirds,
+  nearestRatio,
   parseFraction,
   pythagorean,
   quarterCommaMeantone,
@@ -130,4 +132,88 @@ test("a chain of 700-cent fifths is just equal temperament", () => {
 
 test("a fifth chain must have eleven links", () => {
   assert.throws(() => fromFifthChain("short", 0, [700, 700]), /11 sizes/);
+});
+
+const asFraction = (a: { num: number; den: number }): string => `${a.num}/${a.den}`;
+
+/** Brute force: try every denominator up to maxDen with its two nearest numerators. */
+const bruteNearest = (targetCents: number, maxDen: number): { num: number; den: number; err: number } => {
+  const x = Math.pow(2, targetCents / 1200);
+  let best = { num: 1, den: 1, err: Infinity };
+  for (let den = 1; den <= maxDen; den++) {
+    for (const num of [Math.floor(x * den), Math.ceil(x * den)]) {
+      if (num < 1) continue;
+      const err = Math.abs(cents(num / den) - targetCents);
+      if (err < best.err - 1e-12) best = { num, den, err };
+    }
+  }
+  return best;
+};
+
+test("pure intervals are recovered exactly from their cents", () => {
+  const pure = ["3/2", "4/3", "5/4", "6/5", "7/4", "9/8", "16/15", "15/8", "2/1", "1/1"];
+  for (const f of pure) {
+    const best = nearestRatio(cents(parseFraction(f)), 32);
+    assert.equal(asFraction(best), f);
+    near(best.errorCents, 0, 1e-6, f);
+  }
+});
+
+test("the equal-tempered major third: 5/4 is a convergent, 13.69 cents flat", () => {
+  const cs = convergents(400, 32);
+  assert.deepEqual(cs.map(asFraction), ["1/1", "4/3", "5/4", "29/23", "34/27"]);
+  near(cs[2]!.errorCents, -13.69);
+  // Convergents alternate flat and sharp of the target.
+  for (let i = 1; i < cs.length; i++) assert.ok(Math.sign(cs[i]!.errorCents) !== Math.sign(cs[i - 1]!.errorCents));
+});
+
+test("the equal-tempered fifth sits 1.96 cents flat of 3/2", () => {
+  const best = nearestRatio(700, 32);
+  assert.equal(asFraction(best), "3/2");
+  near(best.errorCents, 1.96);
+});
+
+test("Vincenzo Galilei's 18/17 is the best small fraction for the tempered semitone", () => {
+  // Vincenzo Galilei's lute-fretting rule: each fret 1/18 of the remaining string.
+  assert.equal(asFraction(nearestRatio(100, 20)), "18/17");
+  assert.equal(asFraction(nearestRatio(100, 16)), "17/16");
+});
+
+test("semiconvergents are found when they beat the last convergent", () => {
+  // The tempered major sixth: with denominators up to 16 the convergents stop at the just
+  // 5/3 (15.64 cents flat), but the Pythagorean 27/16, a semiconvergent, is only 5.87 sharp.
+  assert.deepEqual(convergents(900, 16).map(asFraction), ["1/1", "2/1", "5/3"]);
+  const best = nearestRatio(900, 16);
+  assert.equal(asFraction(best), "27/16");
+  near(best.errorCents, 5.87);
+});
+
+test("when only the integer part fits, the other neighbour is still considered", () => {
+  // 378.5 cents is about 1.244: with denominators up to 2, 3/2 is nearer than 1/1.
+  assert.deepEqual(convergents(378.5, 2).map(asFraction), ["1/1"]);
+  assert.equal(asFraction(nearestRatio(378.5, 2)), "3/2");
+  // Far below unison only 0/1 fits as a convergent, so the answer is 1/maxDen.
+  assert.equal(asFraction(nearestRatio(-6000, 4)), "1/4");
+});
+
+test("nearestRatio agrees with a brute-force search", () => {
+  for (const maxDen of [1, 2, 5, 12, 31, 64, 100]) {
+    for (let c = -1300; c <= 2500; c += 37.3) {
+      const best = nearestRatio(c, maxDen);
+      const brute = bruteNearest(c, maxDen);
+      assert.ok(best.den <= maxDen);
+      near(Math.abs(best.errorCents), brute.err, 1e-9, `${c} cents, maxDen ${maxDen}: ${asFraction(best)} vs ${asFraction(brute)}`);
+    }
+  }
+});
+
+test("intervals below unison come out as fractions under one", () => {
+  assert.equal(asFraction(nearestRatio(-701.955, 10)), "2/3");
+  assert.ok(convergents(-701.955, 10).every((c) => c.num > 0));
+});
+
+test("approximation rejects bad input", () => {
+  assert.throws(() => nearestRatio(Number.NaN, 10), /finite/);
+  assert.throws(() => nearestRatio(400, 0), /positive integer/);
+  assert.throws(() => convergents(400, 2.5), /positive integer/);
 });

@@ -130,6 +130,74 @@ export const werckmeisterIII: Temperament = (() => {
 export const majorThirds = (t: Temperament): number[] =>
   t.cents.map((c, pc) => wrap(t.cents[(pc + 4) % 12]! - c));
 
+/** A ratio as an exact fraction, with its size in cents and its distance from a target. */
+export interface RatioApproximation {
+  num: number;
+  den: number;
+  /** Size of num/den in cents. */
+  cents: number;
+  /** cents(num/den) minus the target, so positive means the fraction is sharp. */
+  errorCents: number;
+}
+
+const approximation = (num: number, den: number, targetCents: number): RatioApproximation => {
+  const c = cents(num / den);
+  return { num, den, cents: c, errorCents: c - targetCents };
+};
+
+const checkTarget = (targetCents: number, maxDen: number): void => {
+  if (!Number.isFinite(targetCents)) throw new Error(`Cents must be a finite number, got ${targetCents}.`);
+  if (!Number.isInteger(maxDen) || maxDen < 1) throw new Error(`Max denominator must be a positive integer, got ${maxDen}.`);
+};
+
+/** Convergents of 2^(cents/1200) up to maxDen, including a leading 0/1 for intervals below unison. */
+const rawConvergents = (targetCents: number, maxDen: number): RatioApproximation[] => {
+  checkTarget(targetCents, maxDen);
+  const x = Math.pow(2, targetCents / 1200);
+  const out: RatioApproximation[] = [];
+  // h/k are successive convergents, seeded with 0/1 and 1/0.
+  let [h0, k0, h1, k1] = [0, 1, 1, 0];
+  let rest = x;
+  for (let i = 0; i < 64; i += 1) {
+    const a = Math.floor(rest);
+    const [h2, k2] = [a * h1 + h0, a * k1 + k0];
+    if (k2 > maxDen) break;
+    out.push(approximation(h2, k2, targetCents));
+    [h0, k0, h1, k1] = [h1, k1, h2, k2];
+    const frac = rest - a;
+    // Stop once the fraction is exact (to floating-point precision).
+    if (frac < 1e-9 || Math.abs(h2 / k2 - x) < 1e-12 * x) break;
+    rest = 1 / frac;
+  }
+  return out;
+};
+
+/**
+ * The continued-fraction convergents of the ratio 2^(cents/1200) whose denominators do not
+ * exceed `maxDen`. Each one is closer to the interval than any fraction with a smaller
+ * denominator, and they alternate flat and sharp around the target.
+ */
+export const convergents = (targetCents: number, maxDen: number): RatioApproximation[] =>
+  rawConvergents(targetCents, maxDen).filter((c) => c.num > 0);
+
+/**
+ * The fraction closest to an interval in cents among all fractions with denominator at most
+ * `maxDen` (a Stern-Brocot / Farey search). The answer is either the last convergent or a
+ * semiconvergent between the last two, whichever is nearer in cents.
+ */
+export const nearestRatio = (targetCents: number, maxDen: number): RatioApproximation => {
+  const cs = rawConvergents(targetCents, maxDen);
+  const last = cs[cs.length - 1]!;
+  if (Math.abs(last.errorCents) < 1e-9) return last;
+  // The convergent before `last`, or the 1/0 seed when only the first one fits.
+  const prev = cs.length >= 2 ? cs[cs.length - 2]! : { num: 1, den: 0 };
+  // Largest semiconvergent (prev + j * last) that still fits under maxDen: it sits on the
+  // other side of the target, so it is the only other candidate for the nearest fraction.
+  const j = Math.floor((maxDen - prev.den) / last.den);
+  const semi = approximation(prev.num + j * last.num, prev.den + j * last.den, targetCents);
+  return Math.abs(semi.errorCents) < Math.abs(last.errorCents) ? semi : last;
+};
+
 export const degreeName = (d: number): string => {
   const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
   return names[((d % 12) + 12) % 12] ?? "?";
