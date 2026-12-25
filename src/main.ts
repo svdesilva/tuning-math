@@ -14,6 +14,7 @@ import {
   quarterCommaMeantone,
   werckmeisterIII,
 } from "./tuning.js";
+import { noteName, parseNote, scale, tuning, tunings } from "./scale.js";
 
 /** "+3.91" / "-10.26": signed distance from equal temperament, for the temperament table. */
 const signed = (x: number): string => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}`;
@@ -109,11 +110,57 @@ const printApprox = (args: string[]): void => {
   console.log(rows.join("\n"));
 };
 
+const SCALE_USAGE = `Usage: tuning-math scale [tuning=et] [--root C4] [--a4 440]  (tunings: ${Object.keys(tunings).join(", ")})`;
+
+/** Pull `--name value` pairs out of an argument list, leaving the positional arguments. */
+const takeOptions = (args: string[], names: string[]): { positional: string[]; options: Map<string, string> } => {
+  const positional: string[] = [];
+  const options = new Map<string, string>();
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i]!;
+    if (arg.startsWith("--")) {
+      const value = args[i + 1];
+      if (!names.includes(arg.slice(2)) || value === undefined) throw new Error(`Bad option: ${arg}`);
+      options.set(arg.slice(2), value);
+      i += 1;
+    } else positional.push(arg);
+  }
+  return { positional, options };
+};
+
+/** `scale [tuning] [--root note] [--a4 hz]`: MIDI numbers and frequencies for one octave. */
+const printScale = (args: string[]): void => {
+  let parsed: ReturnType<typeof takeOptions>;
+  try {
+    parsed = takeOptions(args, ["root", "a4"]);
+  } catch (err) {
+    throw new Error(`${err instanceof Error ? err.message : String(err)}\n${SCALE_USAGE}`);
+  }
+  const { positional, options } = parsed;
+  if (positional.length > 1) throw new Error(SCALE_USAGE);
+  const t = tuning(positional[0] ?? "et");
+  const root = parseNote(options.get("root") ?? "C4");
+  const a4 = Number(options.get("a4") ?? "440");
+  const fmt = (x: number): string => (Math.abs(x) < 0.005 ? "0.00" : `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}`);
+  const rows: string[] = [];
+  rows.push(`# ${t.name}: one octave from ${noteName(root)}, A4 = ${a4} Hz`);
+  rows.push("");
+  rows.push("| MIDI | Note | Cents above root | Hz | ET Hz | vs ET (cents) |");
+  rows.push("|-----:|-----|-----------------:|---:|------:|--------------:|");
+  for (const n of scale(t, root, a4)) {
+    rows.push(`| ${n.midi} | ${n.name} | ${n.cents.toFixed(2)} | ${n.hz.toFixed(2)} | ${n.etHz.toFixed(2)} | ${fmt(n.offsetCents)} |`);
+  }
+  rows.push("");
+  rows.push("A4 (MIDI 69) is the anchor: every note sits at its tuning's distance from A, so C moves when the tuning changes.");
+  console.log(rows.join("\n"));
+};
+
 const main = (): void => {
   const [command, ...rest] = process.argv.slice(2);
   if (command === undefined) printTable();
   else if (command === "approx") printApprox(rest);
-  else throw new Error(`Unknown command: ${command}\n${APPROX_USAGE}`);
+  else if (command === "scale") printScale(rest);
+  else throw new Error(`Unknown command: ${command}\n${APPROX_USAGE}\n${SCALE_USAGE}`);
 };
 
 try {

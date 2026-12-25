@@ -74,6 +74,34 @@ The convergents are the classic "best approximations": each is closer than any f
 
 ---
 
+## MIDI numbers and frequencies
+
+`scale` turns any of the tunings into concert pitch: one octave of MIDI note numbers with frequencies in hertz, next to what equal temperament would give for the same key.
+
+```bash
+npm run start -- scale                        # equal temperament from C4, A4 = 440 Hz
+npm run start -- scale meantone               # also: just, pythagorean, werckmeister
+npm run start -- scale just --a4 432 --root A3
+```
+
+```text
+# Quarter-comma meantone: one octave from C4, A4 = 440 Hz
+
+| MIDI | Note | Cents above root | Hz | ET Hz | vs ET (cents) |
+|-----:|-----|-----------------:|---:|------:|--------------:|
+| 60 | C4 | 0.00 | 263.18 | 261.63 | +10.26 |
+| 61 | C#4 | 76.05 | 275.00 | 277.18 | −13.69 |
+| 62 | D4 | 193.16 | 294.25 | 293.66 | +3.42 |
+| 63 | D#4 | 310.26 | 314.84 | 311.13 | +20.53 |
+| 64 | E4 | 386.31 | 328.98 | 329.63 | −3.42 |
+...
+| 69 | A4 | 889.74 | 440.00 | 440.00 | 0.00 |
+```
+
+A4 (MIDI 69) is the anchor, as it is for an orchestra, so C is the note that moves: in just intonation with A = 440 Hz, middle C is 440 × 3/5 = 264 Hz rather than 261.63, and in meantone it is 263.18. The root takes a MIDI number or a name like `F#3` or `Bb3`. `frequency(tuning, midi, a4)` and `scale(tuning, root, a4)` are exported from `src/scale.ts`.
+
+---
+
 ## Roadmap
 
 - Export CSV for plotting in Desmos / Observable.
