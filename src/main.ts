@@ -17,6 +17,8 @@ import {
 import { type Tuning, noteName, parseNote, scale, tuning, tunings } from "./scale.js";
 import { toScala } from "./scala.js";
 import { TUNER_INTERVALS, beatTable, coincidences, noteBeats } from "./beats.js";
+import { SAMPLE_RATE, demoBeats, demoSegments, encodeWav, renderDemo } from "./wav.js";
+import { writeFileSync } from "node:fs";
 
 /** "+3.91" / "-10.26": signed distance from equal temperament, for the temperament table. */
 const signed = (x: number): string => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}`;
@@ -236,6 +238,35 @@ const printBeats = (args: string[]): void => {
   else throw new Error(BEATS_USAGE);
 };
 
+const WAV_USAGE = `Usage: tuning-math wav <tuning> [--out <tuning>.wav] [--root C4] [--a4 440]  (tunings: ${Object.keys(tunings).join(", ")})`;
+
+/** `wav <tuning>`: a listening demo as a 16-bit WAV file, scale then third, fifth and triad. */
+const printWav = (args: string[]): void => {
+  let parsed: ReturnType<typeof takeOptions>;
+  try {
+    parsed = takeOptions(args, ["out", "root", "a4"]);
+  } catch (err) {
+    throw new Error(`${err instanceof Error ? err.message : String(err)}\n${WAV_USAGE}`);
+  }
+  const { positional, options } = parsed;
+  if (positional.length !== 1) throw new Error(WAV_USAGE);
+  const key = positional[0]!.toLowerCase();
+  const t = tuning(key);
+  const root = parseNote(options.get("root") ?? "C4");
+  const a4 = Number(options.get("a4") ?? "440");
+  const out = options.get("out") ?? `${key}.wav`;
+  const segments = demoSegments(t, root, a4);
+  const samples = renderDemo(segments);
+  writeFileSync(out, encodeWav(samples));
+  const beats = demoBeats(t, root, a4);
+  const rate = (x: number | undefined): string => (x === undefined ? "—" : `${x.toFixed(2)}/s`);
+  console.log(
+    `Wrote ${out}: ${(samples.length / SAMPLE_RATE).toFixed(1)} s, ${SAMPLE_RATE} Hz 16-bit mono, ${samples.length} samples. ` +
+      `${t.name}: one octave from ${noteName(root)}, then the major third, fifth and triad on ${noteName(root)} ` +
+      `(third beats ${rate(beats.third)}, fifth ${rate(beats.fifth)}).`,
+  );
+};
+
 const main = (): void => {
   const [command, ...rest] = process.argv.slice(2);
   if (command === undefined) printTable();
@@ -243,7 +274,8 @@ const main = (): void => {
   else if (command === "scale") printScale(rest);
   else if (command === "export") printExport(rest);
   else if (command === "beats") printBeats(rest);
-  else throw new Error(`Unknown command: ${command}\n${APPROX_USAGE}\n${SCALE_USAGE}\n${EXPORT_USAGE}\n${BEATS_USAGE}`);
+  else if (command === "wav") printWav(rest);
+  else throw new Error(`Unknown command: ${command}\n${APPROX_USAGE}\n${SCALE_USAGE}\n${EXPORT_USAGE}\n${BEATS_USAGE}\n${WAV_USAGE}`);
 };
 
 try {

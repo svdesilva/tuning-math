@@ -171,6 +171,24 @@ Those are the numbers in the tuning manuals: F3–A3 beats about 7 times a secon
 
 ---
 
+## Hear it
+
+`wav` renders a tuning as audio so the numbers above can be heard: one octave of the scale from the root, then the major third, the fifth and the major triad on the root, each held for two and a half seconds, long enough to count the beats.
+
+```bash
+npm run start -- wav et                      # writes et.wav
+npm run start -- wav just --out just.wav     # the same demo in just intonation: no beats at all
+npm run start -- wav meantone --root A3 --a4 415
+```
+
+```text
+Wrote et.wav: 12.8 s, 44100 Hz 16-bit mono, 566685 samples. 12-tone equal temperament: one octave from C4, then the major third, fifth and triad on C4 (third beats 10.38/s, fifth 0.89/s).
+```
+
+Play `et.wav` and `just.wav` back to back: the tempered third shimmers at ten beats a second, the just third is still. Each tone is eight harmonic partials at amplitude 1/n (a string-like spectrum, so the 5:4 and 3:2 coincidences are actually present in the sound), with 10 ms fades and nothing above Nyquist. The file is 16-bit PCM in a RIFF/WAVE container written byte by byte in `src/wav.ts`: `renderTone(hz[], seconds)`, `encodeWav(samples)` and its inverse `decodeWav(bytes)`, `estimateFrequency(samples)` (a zero-crossing pitch estimate) and `demoSegments(tuning, root, a4)`. The tests check the 44-byte header field by field, the Int16 encoding and clipping, sample counts, the pitch of rendered tones, and that the rendered partials of an equal-tempered third really do beat 10.38 times a second while a just third's envelope stays flat.
+
+---
+
 ## Roadmap
 
 - Export CSV for plotting in Desmos / Observable.
