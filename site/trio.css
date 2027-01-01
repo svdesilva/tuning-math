@@ -1,0 +1,9 @@
+/* One site, three instruments: the tab bar under the header. */
+.trio-tabs { border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent); }
+.trio-tabs .wrap { display: flex; align-items: center; gap: 18px; min-height: 48px; }
+.trio-label { font: 600 11px/1 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+.trio-links { display: flex; gap: 4px; margin-left: auto; }
+.trio-links a { padding: 8px 14px; border-radius: 999px; font: 500 14px/1 var(--sans); color: var(--muted); text-decoration: none; transition: color 0.2s, background 0.2s; }
+.trio-links a:hover { color: var(--ink); }
+.trio-links a[aria-current="page"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 11%, transparent); }
+@media (max-width: 520px) { .trio-label { display: none; } .trio-links { margin: 0 auto; } }

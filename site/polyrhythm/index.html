@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Polyrhythm LCM · hear where the beats meet</title>
+<meta name="description" content="A polyrhythm player: pick 3 against 4 (or add a third voice), see the rings and lanes, watch where the attacks coincide every lcm pulses, and hear it with synthesized percussion.">
+<meta name="theme-color" content="#03031a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f1ee" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://tuning-math.netlify.app/polyrhythm/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tuning-math.netlify.app/polyrhythm/">
+<meta property="og:title" content="Polyrhythm LCM: hear where the beats meet">
+<meta property="og:description" content="Two or three pulse streams in one bar, and the least common multiple that makes them meet. Play it, see it, print it.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20rx=%227%22%20fill=%22%230a0a24%22/%3E%3Ctext%20x=%2216%22%20y=%2221.5%22%20text-anchor=%22middle%22%20font-family=%22ui-serif,New%20York,Georgia,serif%22%20font-size=%2214.5%22%20font-weight=%22500%22%20fill=%22%23f5f5f7%22%3ES%3Ctspan%20font-style=%22italic%22%20font-weight=%22400%22%20fill=%22%23e0a590%22%3Ed%3C/tspan%3ES%3C/text%3E%3C/svg%3E">
+<script src="../theme-init.js"></script>
+<link rel="stylesheet" href="../sds.css">
+<link rel="stylesheet" href="../trio.css">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Polyrhythm LCM","applicationCategory":"EducationalApplication","operatingSystem":"Any (runs in the browser)","offers":{"@type":"Offer","price":"0"},"description":"A polyrhythm player and practice grid built on least-common-multiple pulse math, with synthesized percussion.","url":"https://tuning-math.netlify.app/polyrhythm/","codeRepository":"https://github.com/svdesilva/tuning-math","author":{"@type":"Person","name":"Sandesh de Silva","url":"https://sandeshdesilva.com"}}
+</script>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the player</a>
+
+<header class="sds-header">
+  <div class="wrap">
+    <a class="monogram" href="https://sandeshdesilva.com" aria-label="Sandesh de Silva">S<em>d</em>S</a>
+    <span class="slash" aria-hidden="true">/</span>
+    <a class="project" href="https://github.com/svdesilva/tuning-math">music-math</a>
+    <nav class="sds-nav" aria-label="Site">
+    <a class="hide-sm" href="#how">How it works</a>
+    <a class="hide-sm" href="https://github.com/svdesilva/tuning-math">GitHub</a>
+    <div class="sound" role="group" aria-label="Sound">
+      <button type="button" class="mute" id="mute" aria-pressed="false" aria-label="Mute">
+        <svg class="on" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+        <svg class="off" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <input class="vol" id="volume" type="range" min="0" max="100" step="1" aria-label="Volume">
+    </div>
+    <button type="button" class="theme-toggle" id="theme" aria-label="Switch to light mode" title="Light or dark">
+      <span class="sun" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></span>
+      <span class="moon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg></span>
+    </button>
+    </nav>
+  </div>
+</header>
+<nav class="trio-tabs" aria-label="Instruments"><div class="wrap"><span class="trio-label">Music math</span><div class="trio-links"><a href="../">Tuning</a><a href="../polyrhythm/" aria-current="page">Polyrhythm</a><a href="../harmony/">Harmony</a></div></div></nav>
+
+<main class="wrap">
+  <section class="intro">
+    <p class="eyebrow">Polyrhythms from pulse math</p>
+    <h1>Where the beats <em>meet</em><span class="stop">.</span></h1>
+    <p class="lede">Three against four is one bar of twelve pulses: the least common multiple. I built this to practise it. Pick the voices, set a tempo and press play. Each ring is a voice, each lane a line of the score, and magenta marks where the attacks land together.</p>
+  </section>
+
+  <nav class="presets" aria-label="Examples">
+    <span class="nav-label">Try one</span>
+    <div class="chips" id="presets"></div>
+  </nav>
+
+  <div class="layout" id="app">
+    <section class="glass card spot player" aria-labelledby="player-h">
+      <h2 class="sr" id="player-h">Player</h2>
+      <div class="rings-wrap">
+        <svg class="rings" id="rings" viewBox="-110 -110 220 220" role="img" aria-labelledby="rings-desc">
+          <desc id="rings-desc">Concentric rings, one per voice, with a dot for each attack and highlighted spokes where voices coincide.</desc>
+          <g id="ring-layer"></g>
+          <line class="hand" id="hand" x1="0" y1="0" x2="0" y2="-104"/>
+        </svg>
+        <div class="ratio" aria-hidden="true"><span id="ratio-big">3:4</span><span class="ratio-sub" id="ratio-sub">12 pulses</span></div>
+      </div>
+      <div class="transport">
+        <button type="button" class="btn primary play" id="play" aria-pressed="false">
+          <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+          <svg class="i-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>
+          <span id="play-label">Play</span> <kbd>Space</kbd>
+        </button>
+        <label class="tempo">
+          <span class="tempo-top"><span>Tempo</span><output class="num" id="bpm-out">84 bpm</output></span>
+          <input class="range" id="bpm" type="range" min="30" max="200" step="1" value="84" aria-describedby="bpm-note">
+          <span class="hint" id="bpm-note">Counting voice B's beats.</span>
+        </label>
+      </div>
+      <p class="status" id="status" aria-live="polite"></p>
+    </section>
+
+    <section class="glass card spot controls" aria-labelledby="voices-h">
+      <h2 class="h" id="voices-h">Voices</h2>
+      <div class="voices" id="voices"></div>
+      <label class="switch"><input type="checkbox" id="third"><span class="track" aria-hidden="true"></span><span>Add a third voice</span></label>
+
+      <h3 class="h3">Options</h3>
+      <label class="switch"><input type="checkbox" id="pulse"><span class="track" aria-hidden="true"></span><span>Click every pulse</span></label>
+      <label class="switch"><input type="checkbox" id="accent" checked><span class="track" aria-hidden="true"></span><span>Accent coincidences</span></label>
+
+      <dl class="stats" aria-live="polite">
+        <div class="tile"><dt>Bar (LCM)</dt><dd id="st-cycle">12 pulses</dd></div>
+        <div class="tile"><dt>Bar length</dt><dd id="st-bar">2.86 s</dd></div>
+        <div class="tile"><dt>Attacks apart</dt><dd id="st-every">4 · 3</dd></div>
+        <div class="tile"><dt>Together</dt><dd id="st-together">1 per bar</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <section class="glass card score-card" aria-labelledby="score-h">
+    <div class="score-head">
+      <h2 class="h" id="score-h">Score</h2>
+      <p class="sub" id="score-sub">Each column is a pulse. Shaded columns are where two or more voices attack together.</p>
+    </div>
+    <svg class="lanes" id="lanes" role="img" aria-labelledby="lanes-desc"><desc id="lanes-desc">One lane per voice across a bar of pulses.</desc></svg>
+    <div class="ascii-head">
+      <h3 class="h3">From the CLI</h3>
+      <code id="cmd">npm run start -- 3:4</code>
+    </div>
+    <pre class="cli ascii" id="ascii" tabindex="0" aria-label="ASCII score"></pre>
+  </section>
+
+  <section class="how" id="how" aria-labelledby="how-h">
+    <h2 class="section-title" id="how-h">How it <em>works</em><span class="stop">.</span></h2>
+    <div class="how-grid">
+      <article class="glass sm">
+        <h3>The bar is an LCM</h3>
+        <p>To fit 3 evenly spaced notes and 4 evenly spaced notes in the same span, split it into pulses both divide: lcm(3, 4) = 12. Voice A plays every 12 ÷ 3 = 4 pulses, voice B every 3.</p>
+        <p>With three voices the bar is the LCM of all three, so 3:4:5 needs 60 pulses, and some pulses land two voices but not the third.</p>
+      </article>
+      <article class="glass sm">
+        <h3>Timing you can trust</h3>
+        <p>JavaScript timers drift, so they never decide when a sound plays. A scheduler wakes every 25 ms, looks 120 ms ahead, and books each hit at an exact time on the audio clock. Tempo changes land on the next pulse.</p>
+        <p>The sounds are synthesized: a wood block, a soft low drum and a shaker, so each voice is easy to pick out.</p>
+      </article>
+      <article class="glass sm">
+        <h3>Practising it</h3>
+        <p>Tap voice B with one hand and voice A with the other at a slow tempo, then speed up. Turn on pulse clicks to feel the grid underneath, and off again once the pattern sits.</p>
+        <p>In the ASCII score, <code>!</code> marks every voice together, <code>:</code> two or more, and <code>|</code> a new bar.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="sds-footer">
+  <div class="wrap">
+    <a class="sig" href="https://sandeshdesilva.com">Sandesh <em>de</em> Silva<span class="stop">.</span></a>
+    <a href="https://github.com/svdesilva/tuning-math">GitHub</a>
+    <a href="../">Tuning</a>
+    <span class="here" aria-current="page">Polyrhythm</span>
+    <a href="../harmony/">Harmony</a>
+    <a href="https://celesta-studio.netlify.app">celesta</a>
+    <a href="https://tryvelvetrope.netlify.app">velvetrope</a>
+    <a href="https://trylapse.netlify.app">lapse</a>
+    <span class="route">VIE → ATL SFO OXF</span>
+    <p class="foot-note">The page runs the same pulse math as the <a href="https://github.com/svdesilva/polyrhythm-lcm">polyrhythm-lcm</a> CLI and books every hit on the audio clock. Every sound is synthesized in your browser.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="app.js"></script>
+<script src="../sds-field.js" defer></script>
+</body>
+</html>
