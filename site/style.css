@@ -281,3 +281,6 @@ footer p { margin: 0; max-width: 90ch; }
 .tt td:first-child, .tt th:first-child { text-align: left; color: var(--muted); }
 body[data-tuning="equal"] .tt .c-equal, body[data-tuning="just"] .tt .c-just, body[data-tuning="pythagorean"] .tt .c-pythagorean { background: rgba(var(--a-rgb), 0.08); color: var(--ink); }
 @media (max-width: 560px) { .desk-only { display: none; } }
+
+/* Sound picker above the keyboard */
+.sound-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -4px 0 14px; }

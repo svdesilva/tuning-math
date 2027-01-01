@@ -14,6 +14,7 @@ import {
   table,
 } from "./tuning.js";
 import * as audio from "./audio.js";
+import { DEFAULT_VOICE, VOICES, voiceById } from "./voices.js";
 import { initSpotlight, initTheme, reduceMotion, typing } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
@@ -25,7 +26,7 @@ const REFS = [
   { hz: 442, name: "442", title: "Many European orchestras" },
 ];
 const WHITE = [0, 2, 4, 5, 7, 9, 11, 12];
-const state = { tuning: "equal", a4: 440, cmp: "M3" };
+const state = { tuning: "equal", a4: 440, cmp: "M3", sound: voiceById(savedSound()).id };
 const signed = (x, digits = 1) => `${x > 0.005 ? "+" : x < -0.005 ? "−" : "±"}${Math.abs(x).toFixed(digits)}`;
 const el = (name, attrs = {}, parent) => {
   const node = document.createElementNS(SVG, name);
@@ -36,23 +37,17 @@ const el = (name, attrs = {}, parent) => {
 
 /* ---------- sound ---------- */
 
-// A steady, reedy tone with plenty of overtones, so mistuned intervals audibly beat.
-const PARTIALS = [1, 0.55, 0.4, 0.3, 0.24, 0.18, 0.14, 0.1, 0.07, 0.05];
+const SOUND_KEY = "tuning-math-sound";
+function savedSound() {
+  try {
+    return localStorage.getItem(SOUND_KEY) || DEFAULT_VOICE;
+  } catch {
+    return DEFAULT_VOICE;
+  }
+}
 
 function voice(ctx, dest, freq, t, length, peak) {
-  const osc = ctx.createOscillator();
-  osc.setPeriodicWave(audio.harmonics(PARTIALS));
-  osc.frequency.value = freq;
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.frequency.value = 3600;
-  lp.Q.value = 0.3;
-  const g = ctx.createGain();
-  const end = audio.envelope(g.gain, t, { peak, attack: 0.04, decay: 0.3, sustain: 0.8, length, release: 0.45 });
-  osc.connect(lp).connect(g).connect(dest);
-  osc.start(t);
-  osc.stop(end);
-  return end;
+  return voiceById(state.sound).play(ctx, freq, t, length, peak);
 }
 
 /** Play groups of frequencies one after another; each group sounds together. */
@@ -68,6 +63,31 @@ function play(groups, { length = 2.4, gap = 0.35 } = {}) {
   }
   audio.busy(end);
   return t - gap - ctx.currentTime;
+}
+
+function buildSounds() {
+  const seg = $("sound-seg");
+  for (const v of VOICES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "seg-btn";
+    b.dataset.sound = v.id;
+    b.textContent = v.name;
+    b.title = v.title;
+    b.addEventListener("click", () => setSound(v.id, true));
+    seg.append(b);
+  }
+  setSound(state.sound, false);
+}
+
+function setSound(id, audition) {
+  state.sound = voiceById(id).id;
+  for (const b of document.querySelectorAll("[data-sound]")) b.setAttribute("aria-pressed", String(b.dataset.sound === state.sound));
+  try {
+    localStorage.setItem(SOUND_KEY, state.sound);
+  } catch {}
+  // Let the visitor hear the new sound right away: a C major triad in the current tuning.
+  if (audition) play([[0, 4, 7].map((d) => frequency(state.tuning, d, state.a4))], { length: 1.4 });
 }
 
 /* ---------- keyboard ---------- */
@@ -335,6 +355,7 @@ function init() {
   initSpotlight();
   audio.bindControls($("mute"), $("volume"));
   buildKeyboard();
+  buildSounds();
 
   const refs = $("ref-seg");
   for (const r of REFS) {

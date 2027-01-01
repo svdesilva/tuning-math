@@ -22,6 +22,7 @@ const store = {
 let ctx = null;
 let out = null; // master gain: volume and mute
 let bus = null; // everything plays into this
+let wet = null; // reverb send
 let volume = clamp01(store.get("music-math-volume", 0.7));
 let muted = store.get("music-math-muted", false) === true;
 let holds = 0;
@@ -62,6 +63,16 @@ export function start() {
     bus = ctx.createGain();
     bus.gain.value = 0.8;
     bus.connect(limiter).connect(out).connect(ctx.destination);
+    // A small room: voices send into this for space. The impulse response is generated, not loaded.
+    try {
+      const verb = ctx.createConvolver();
+      verb.buffer = impulse(ctx, 2.4);
+      wet = ctx.createGain();
+      wet.gain.value = 1;
+      wet.connect(verb).connect(limiter);
+    } catch {
+      wet = null;
+    }
   }
   if (ctx.state !== "running") ctx.resume().catch(() => {});
   return ctx;
@@ -69,6 +80,29 @@ export function start() {
 
 export const context = () => ctx;
 export const destination = () => bus;
+/** The reverb send, or null where the browser has no convolver. */
+export const send = () => wet;
+
+/** A stereo room impulse response: decaying noise, a little darker as it fades. Deterministic. */
+function impulse(c, seconds) {
+  const len = Math.floor(c.sampleRate * seconds);
+  const buf = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch += 1) {
+    const d = buf.getChannelData(ch);
+    let seed = 1234 + ch * 777;
+    let lp = 0;
+    const pre = Math.floor(c.sampleRate * 0.012); // pre-delay
+    for (let i = pre; i < len; i += 1) {
+      seed = (seed * 16807) % 2147483647;
+      const n = (seed / 2147483647) * 2 - 1;
+      const k = (i - pre) / (len - pre);
+      const smooth = 0.15 + 0.7 * k; // high frequencies die first
+      lp += (n - lp) * (1 - smooth);
+      d[i] = lp * (1 - k) ** 3 * 0.5;
+    }
+  }
+  return buf;
+}
 export const now = () => (ctx ? ctx.currentTime : 0);
 
 /** Keep the context awake until `until` (context time); after that it suspends when idle. */
