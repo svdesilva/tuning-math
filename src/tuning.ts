@@ -63,3 +63,63 @@ export const degreeName = (d: number): string => {
   const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
   return names[((d % 12) + 12) % 12] ?? "?";
 };
+
+/** The syntonic comma: a Pythagorean major third (81/64) is this much wider than a just one (5/4). */
+export const SYNTONIC_COMMA = 81 / 80;
+
+export type Tuning = "equal" | "just" | "pythagorean";
+export const TUNINGS: readonly Tuning[] = ["equal", "just", "pythagorean"];
+
+/** Frequency ratio above C for a semitone count in a tuning; whole octaves multiply by 2. */
+export const ratioFor = (tuning: Tuning, semitones: number): number => {
+  if (!Number.isInteger(semitones)) throw new Error("Semitones must be an integer.");
+  const octaves = Math.floor(semitones / 12);
+  const d = semitones - 12 * octaves;
+  const base = tuning === "equal" ? etRatio(d) : tuning === "just" ? parseFraction(justMajor[d]!) : pythagorean(d).ratio;
+  return base * 2 ** octaves;
+};
+
+/** Middle C in equal temperament for a reference A4; every tuning here shares this C. */
+export const middleC = (a4 = 440): number => a4 * 2 ** (-9 / 12);
+
+/** Frequency in Hz of the note `semitones` above middle C, tuned from C. */
+export const frequency = (tuning: Tuning, semitones: number, a4 = 440): number => middleC(a4) * ratioFor(tuning, semitones);
+
+/** How far a degree sits from equal temperament, in cents (positive = sharp). */
+export const deviation = (tuning: Tuning, semitones: number): number => cents(ratioFor(tuning, semitones)) - 100 * semitones;
+
+/**
+ * Beats per second between two sustained tones whose ratio is near p/q: the p-th harmonic
+ * of the lower note against the q-th harmonic of the upper. 0 when the interval is pure.
+ */
+export const beatRate = (lower: number, upper: number, p: number, q: number): number => Math.abs(q * upper - p * lower);
+
+export interface Row {
+  degree: number;
+  name: string;
+  etRatio: number;
+  etCents: number;
+  justFraction: string;
+  justCents: number;
+  pythFraction: string;
+  pythCents: number;
+  /** Frequencies above middle C at the given A4. */
+  hz: Record<Tuning, number>;
+}
+
+/** The twelve-degree comparison table the CLI prints and the website shows. */
+export const table = (a4 = 440): Row[] =>
+  Array.from({ length: 12 }, (_, d) => {
+    const pyt = pythagorean(d);
+    return {
+      degree: d,
+      name: degreeName(d),
+      etRatio: etRatio(d),
+      etCents: cents(etRatio(d)),
+      justFraction: justMajor[d]!,
+      justCents: cents(ratioFor("just", d)),
+      pythFraction: pyt.fraction,
+      pythCents: cents(pyt.ratio),
+      hz: { equal: frequency("equal", d, a4), just: frequency("just", d, a4), pythagorean: frequency("pythagorean", d, a4) },
+    };
+  });

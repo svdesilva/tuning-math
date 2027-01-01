@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PYTHAGOREAN_COMMA, cents, etRatio, fifthsFor, parseFraction, pythagorean } from "../src/tuning.js";
+import { PYTHAGOREAN_COMMA, SYNTONIC_COMMA, beatRate, cents, deviation, etRatio, fifthsFor, frequency, middleC, parseFraction, pythagorean, ratioFor, table } from "../src/tuning.js";
 
 test("equal temperament puts every semitone at 100 cents", () => {
   for (let s = 0; s <= 12; s++) assert.ok(Math.abs(cents(etRatio(s)) - 100 * s) < 1e-9);
@@ -49,4 +49,43 @@ test("fifths fold into -5..6", () => {
 test("bad fractions are rejected", () => {
   assert.throws(() => parseFraction("3/0"));
   assert.throws(() => parseFraction("x/2"));
+});
+
+test("ratios per tuning, including octaves", () => {
+  assert.equal(ratioFor("just", 4), 1.25);
+  assert.equal(ratioFor("pythagorean", 7), 1.5);
+  assert.equal(ratioFor("equal", 12), 2);
+  assert.equal(ratioFor("just", 16), 2.5);
+  assert.equal(ratioFor("just", -8), 0.625);
+  assert.throws(() => ratioFor("equal", 1.5));
+});
+
+test("frequencies share middle C and hit A4 in equal temperament", () => {
+  assert.ok(Math.abs(middleC(440) - 261.6256) < 1e-4);
+  assert.ok(Math.abs(frequency("equal", 9, 440) - 440) < 1e-9);
+  assert.ok(Math.abs(frequency("just", 9, 440) - (middleC(440) * 5) / 3) < 1e-9);
+  assert.ok(Math.abs(frequency("equal", 9, 415) - 415) < 1e-9);
+});
+
+test("deviation from equal temperament", () => {
+  assert.ok(Math.abs(deviation("just", 4) + 13.686) < 1e-3);
+  assert.ok(Math.abs(deviation("pythagorean", 4) - 7.82) < 1e-2);
+  assert.ok(Math.abs(deviation("equal", 7)) < 1e-9);
+});
+
+test("beating: pure intervals are still, the equal major third beats about ten times a second", () => {
+  const c = middleC(440);
+  assert.ok(beatRate(c, c * 1.25, 5, 4) < 1e-9);
+  const et = beatRate(c, frequency("equal", 4), 5, 4);
+  assert.ok(Math.abs(et - 10.38) < 0.01, `${et}`);
+  assert.ok(Math.abs(cents(SYNTONIC_COMMA) - 21.51) < 0.01);
+});
+
+test("the table has twelve rows that match the single-value functions", () => {
+  const rows = table(440);
+  assert.equal(rows.length, 12);
+  assert.equal(rows[4]!.justFraction, "5/4");
+  assert.equal(rows[4]!.pythFraction, "81/64");
+  assert.ok(Math.abs(rows[7]!.justCents - 701.955) < 1e-3);
+  assert.ok(Math.abs(rows[9]!.hz.equal - 440) < 1e-9);
 });
