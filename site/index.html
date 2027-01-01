@@ -89,6 +89,23 @@
       <div class="cols" id="cols" aria-live="polite"></div>
     </section>
 
+    <section class="card spot prog" aria-labelledby="prog-h">
+      <div class="bar">
+        <div>
+          <h2 class="h" id="prog-h">Progressions</h2>
+          <p class="sub">Slow chords that loop. Pick a sound above (try the <strong>Jupiter</strong> pack), then switch tunings while it plays and hear the whole harmony shift.</p>
+        </div>
+        <button type="button" class="btn primary" id="prog-play" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg><span id="prog-play-label">Play</span></button>
+      </div>
+      <div class="chips" id="prog-chips" role="group" aria-label="Progression"></div>
+      <p class="hint" id="prog-about"></p>
+      <ol class="prog-chords" id="prog-chords" aria-label="Chords in this progression"></ol>
+      <div class="prog-opts">
+        <div class="seg" id="mode-seg" role="group" aria-label="Chords or arpeggio"></div>
+        <div class="seg" id="pace-seg" role="group" aria-label="Pace"></div>
+      </div>
+    </section>
+
     <div class="pair">
       <section class="card spot chart-card" aria-labelledby="dev-h">
         <h2 class="h" id="dev-h">Distance from equal temperament</h2>
