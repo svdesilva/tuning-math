@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tuning math · hear equal, just and Pythagorean tuning</title>
 <meta name="description" content="A playable tuning table: hear a major third in equal temperament against a pure one, see every note's deviation in cents, and hear the Pythagorean comma that twelve pure fifths leave behind.">
-<meta name="theme-color" content="#13110e">
+<meta name="theme-color" content="#0d0c0b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)">
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://tuning-math.netlify.app/">
 <meta property="og:type" content="website">
@@ -13,10 +14,9 @@
 <meta property="og:title" content="Tuning math: hear the compromise">
 <meta property="og:description" content="Equal temperament, just intonation and Pythagorean tuning side by side, with the beating you can hear and the cents you can see.">
 <meta name="twitter:card" content="summary">
-<link rel="preload" href="fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/geist-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231a1612%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%229.5%22 fill=%22none%22 stroke=%22%233ecf9e%22 stroke-width=%222%22 opacity=%22.5%22/%3E%3Cpath d=%22M6 16c2.5-6 5-6 7.5 0s5 6 7.5 0 3-4 5-2%22 fill=%22none%22 stroke=%22%233ecf9e%22 stroke-width=%222.6%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20rx=%227%22%20fill=%22%23161513%22/%3E%3Ctext%20x=%2216%22%20y=%2221.5%22%20text-anchor=%22middle%22%20font-family=%22ui-serif,New%20York,Georgia,serif%22%20font-size=%2214.5%22%20font-weight=%22500%22%20fill=%22%23f5f5f7%22%3ES%3Ctspan%20font-style=%22italic%22%20font-weight=%22400%22%20fill=%22%23e2649d%22%3Ed%3C/tspan%3ES%3C/text%3E%3C/svg%3E">
 <script src="theme-init.js"></script>
+<link rel="stylesheet" href="sds.css">
 <link rel="stylesheet" href="style.css">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"Tuning math","applicationCategory":"EducationalApplication","operatingSystem":"Any (runs in the browser)","offers":{"@type":"Offer","price":"0"},"description":"A playable comparison of equal temperament, just intonation and Pythagorean tuning, with cents deviations and audible beating.","url":"https://tuning-math.netlify.app/","codeRepository":"https://github.com/svdesilva/tuning-math","author":{"@type":"Person","name":"Sandesh de Silva","url":"https://sandeshdesilva.com"}}
@@ -24,14 +24,15 @@
 </head>
 <body>
 <a class="skip" href="#app">Skip to the keyboard</a>
-<div class="grain" aria-hidden="true"></div>
 
-<header class="top">
-  <a class="brand" href="https://github.com/svdesilva/tuning-math"><span class="mark" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M1.5 8c1.6-4 3.2-4 4.8 0s3.2 4 4.8 0 2.4-2.6 3.4-1.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>tuning-math</a>
-  <span class="crumb">Playable tuning table</span>
-  <nav class="links" aria-label="Site">
-    <a class="how-link" href="#how">How it works</a>
-    <a class="gh-link" href="https://github.com/svdesilva/tuning-math">GitHub</a>
+<header class="sds-header">
+  <div class="wrap">
+    <a class="monogram" href="https://sandeshdesilva.com" aria-label="Sandesh de Silva">S<em>d</em>S</a>
+    <span class="slash" aria-hidden="true">/</span>
+    <a class="project" href="https://github.com/svdesilva/tuning-math">tuning-math</a>
+    <nav class="sds-nav" aria-label="Site">
+    <a class="hide-sm" href="#how">How it works</a>
+    <a class="hide-sm" href="https://github.com/svdesilva/tuning-math">GitHub</a>
     <div class="sound" role="group" aria-label="Sound">
       <button type="button" class="mute" id="mute" aria-pressed="false" aria-label="Mute">
         <svg class="on" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
@@ -39,22 +40,23 @@
       </button>
       <input class="vol" id="volume" type="range" min="0" max="100" step="1" aria-label="Volume">
     </div>
-    <button type="button" class="theme" id="theme" aria-label="Switch to light mode" title="Light or dark">
+    <button type="button" class="theme-toggle" id="theme" aria-label="Switch to light mode" title="Light or dark">
       <span class="sun" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></span>
       <span class="moon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg></span>
     </button>
-  </nav>
+    </nav>
+  </div>
 </header>
 
-<main>
+<main class="wrap">
   <section class="intro">
-    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Equal, just and Pythagorean tuning</p>
-    <h1>Hear the <em>compromise.</em></h1>
-    <p class="lede">A piano's major third is about 14 cents wider than a pure one, and you can hear it: the sound shimmers, or beats. Play the same intervals in three tunings side by side, see how far every note sits from equal temperament, and hear the comma that twelve pure fifths leave behind.</p>
+    <p class="eyebrow">Equal, just and Pythagorean tuning</p>
+    <h1>Hear the <em>compromise</em><span class="stop">.</span></h1>
+    <p class="lede">Every piano is a little out of tune, on purpose. I built this to hear by how much. Play the same intervals in three tunings, side by side: a pure third sits still, a piano's third shimmers. The cents are on every key, and the comma that twelve pure fifths leave behind is at the bottom.</p>
   </section>
 
   <div class="stack" id="app">
-    <section class="card spot keys-card" aria-labelledby="kb-h">
+    <section class="glass card spot keys-card" aria-labelledby="kb-h">
       <div class="bar">
         <h2 class="h" id="kb-h">Keyboard</h2>
         <div class="seg" role="group" aria-label="Tuning" id="tuning-seg">
@@ -77,7 +79,7 @@
       <p class="hint kb-hint">Tap a key<span class="desk-only">, or play with your computer keyboard: <kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> … <kbd>K</kbd></span>. Each key shows its distance from equal temperament in cents.<span class="desk-only"> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> switch tunings.</span></p>
     </section>
 
-    <section class="card spot compare" aria-labelledby="cmp-h">
+    <section class="glass card spot compare" aria-labelledby="cmp-h">
       <div class="bar">
         <div>
           <h2 class="h" id="cmp-h">Side by side</h2>
@@ -89,7 +91,7 @@
       <div class="cols" id="cols" aria-live="polite"></div>
     </section>
 
-    <section class="card spot prog" aria-labelledby="prog-h">
+    <section class="glass card spot prog" aria-labelledby="prog-h">
       <div class="bar">
         <div>
           <h2 class="h" id="prog-h">Progressions</h2>
@@ -107,14 +109,14 @@
     </section>
 
     <div class="pair">
-      <section class="card spot chart-card" aria-labelledby="dev-h">
+      <section class="glass card spot chart-card" aria-labelledby="dev-h">
         <h2 class="h" id="dev-h">Distance from equal temperament</h2>
         <p class="sub">Cents each degree sits above or below the piano's note. 100 cents is a semitone; around 5 is where trained ears start to notice.</p>
         <div class="legend" aria-hidden="true"><span class="lg just">Just</span><span class="lg pyth">Pythagorean</span></div>
         <div class="chart-box"><svg class="dev" id="dev" role="img" aria-labelledby="dev-desc"><desc id="dev-desc">Grouped bars of cents deviation from equal temperament for each of the twelve degrees, just and Pythagorean. The same numbers are in the table below.</desc></svg><div class="tip" id="tip" hidden></div></div>
       </section>
 
-      <section class="card spot comma-card" aria-labelledby="comma-h">
+      <section class="glass card spot comma-card" aria-labelledby="comma-h">
         <h2 class="h" id="comma-h">The Pythagorean comma</h2>
         <p class="sub">Stack twelve pure fifths (3/2) from C and fold them into one octave. You should land back on C, but you overshoot by <strong class="num" id="comma-cents">23.46</strong> cents: 3<sup>12</sup>/2<sup>19</sup> = 531441/524288.</p>
         <div class="spiral-wrap"><svg class="spiral" id="spiral" viewBox="-120 -120 240 240" role="img" aria-labelledby="spiral-desc"><desc id="spiral-desc">Twelve fifths spiralling around the pitch circle; the last lands just past the starting C.</desc></svg></div>
@@ -126,7 +128,7 @@
       </section>
     </div>
 
-    <section class="card table-card" aria-labelledby="tbl-h">
+    <section class="glass card table-card" aria-labelledby="tbl-h">
       <div class="bar">
         <div>
           <h2 class="h" id="tbl-h">The tuning table</h2>
@@ -144,19 +146,19 @@
   </div>
 
   <section class="how" id="how" aria-labelledby="how-h">
-    <h2 class="section-title" id="how-h">How it <em>works</em></h2>
+    <h2 class="section-title" id="how-h">How it <em>works</em><span class="stop">.</span></h2>
     <div class="how-grid">
-      <article>
+      <article class="glass sm">
         <h3>Ratios and cents</h3>
         <p>An interval is a frequency ratio: an octave is 2/1, a pure fifth 3/2, a pure major third 5/4. Cents put ratios on an additive scale, 1200 × log₂(ratio), so an equal semitone is exactly 100.</p>
         <p>Equal temperament makes every semitone the twelfth root of two. Nothing but the octave is pure, but every key sounds the same.</p>
       </article>
-      <article>
+      <article class="glass sm">
         <h3>Why intervals beat</h3>
         <p>Real tones have overtones. In a pure 5/4 third, the fifth overtone of C and the fourth of E coincide. Nudge E by 14 cents, as equal temperament does, and those two overtones drift past each other about ten times a second. That pulsing is the beating.</p>
         <p>Every sound here is synthesized with overtones and no vibrato or chorus, so there is always something to beat. <strong>Organ</strong> is the steadiest; <strong>Glass</strong> is the prettiest.</p>
       </article>
-      <article>
+      <article class="glass sm">
         <h3>Three tunings</h3>
         <p><strong>Just</strong> uses small-number ratios for one major key. <strong>Pythagorean</strong> builds everything from pure fifths, so its thirds are a syntonic comma (21.5 cents) wide. <strong>Equal</strong> splits the difference for every key at once.</p>
         <pre class="cli" aria-label="The same table from the command line">$ npm run start -- --a4 440
@@ -166,14 +168,19 @@
   </section>
 </main>
 
-<footer>
-  <nav class="trio" aria-label="Music math sites">
-    <span class="trio-label">Music math</span>
-    <a href="https://mod12-melody.netlify.app/"><i class="c-mod12" aria-hidden="true"></i>mod12-melody</a>
-    <a href="https://polyrhythm-lcm.netlify.app/"><i class="c-poly" aria-hidden="true"></i>polyrhythm-lcm</a>
-    <span class="here" aria-current="page"><i class="c-tuning" aria-hidden="true"></i>tuning-math</span>
-  </nav>
-  <p>Built by <a href="https://sandeshdesilva.com">Sandesh de Silva</a>. Source and CLI on <a href="https://github.com/svdesilva/tuning-math">GitHub</a>; the page uses the same tuning code, checked against the library in CI. Headphones make the beating easiest to hear. All sound is synthesized in your browser and mixes with anything else you are playing.</p>
+<footer class="sds-footer">
+  <div class="wrap">
+    <a class="sig" href="https://sandeshdesilva.com">Sandesh <em>de</em> Silva<span class="stop">.</span></a>
+    <a href="https://github.com/svdesilva/tuning-math">GitHub</a>
+    <span class="here" aria-current="page">tuning-math</span>
+    <a href="https://polyrhythm-lcm.netlify.app/">polyrhythm-lcm</a>
+    <a href="https://mod12-melody.netlify.app/">mod12-melody</a>
+    <a href="https://celesta-studio.netlify.app">celesta</a>
+    <a href="https://velvetrope-ihnv.netlify.app">velvetrope</a>
+    <a href="https://lapse-m48t.netlify.app">lapse</a>
+    <span class="route">VIE → ATL SFO OXF</span>
+    <p class="foot-note">The page runs the same tuning code as the CLI, checked against the library in CI. Every sound is synthesized in your browser. Headphones make the beating easiest to hear.</p>
+  </div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

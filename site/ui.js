@@ -1,12 +1,13 @@
-// Shared page chrome for the music-math sites: theme toggle and the soft spotlight on cards.
+// Shared page chrome for the music-math sites: theme toggle and the light that follows the pointer across the glass.
 export const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function initTheme(button) {
-  const meta = document.querySelector('meta[name="theme-color"]');
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
   const paint = () => {
     const dark = document.documentElement.dataset.theme !== "light";
     button.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-    if (meta) meta.content = dark ? "#13110e" : "#f6f1e8";
+    // The page has its own theme, so both media variants follow it.
+    for (const m of metas) m.content = dark ? "#0d0c0b" : "#f4f2ec";
   };
   button.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
