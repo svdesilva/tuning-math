@@ -154,11 +154,75 @@ function reed(ctx, freq, t, length, peak) {
   return end;
 }
 
+
+/* ---------- Jupiter pack: big 80s polysynth voices. These DO use detune and slow filters,
+   so they are for the progressions, not for counting beats. ---------- */
+
+/** Two or more slightly detuned oscillators through one resonant low-pass with its own envelope. */
+function poly(ctx, freq, t, length, peak, o) {
+  const lp = ctx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.Q.value = o.q;
+  const open = Math.min(14000, freq * o.open);
+  const rest = Math.min(9000, freq * o.rest);
+  lp.frequency.setValueAtTime(Math.min(9000, freq * o.start), t);
+  lp.frequency.linearRampToValueAtTime(open, t + o.fAttack);
+  lp.frequency.setTargetAtTime(rest, t + o.fAttack, o.fDecay);
+  const oscs = [];
+  o.oscs.forEach(([type, cents, level, octave = 0]) => {
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.value = freq * 2 ** octave;
+    osc.detune.value = cents;
+    const g = ctx.createGain();
+    g.gain.value = level;
+    osc.connect(g).connect(lp);
+    oscs.push(osc);
+  });
+  if (o.lfo) {
+    // Slow filter drift, like a hand on the cutoff slider.
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = o.lfo;
+    const depth = ctx.createGain();
+    depth.gain.value = rest * 0.25;
+    lfo.connect(depth).connect(lp.frequency);
+    oscs.push(lfo);
+  }
+  const g = ctx.createGain();
+  const end = audio.envelope(g.gain, t, { peak: peak * o.level, attack: o.attack, decay: o.decay, sustain: o.sustain, length, release: o.release });
+  lp.connect(g);
+  out(ctx, g, freq, o.wet);
+  for (const osc of oscs) {
+    osc.start(t);
+    osc.stop(end);
+  }
+  return end;
+}
+
+const JUPITER = {
+  // Wide, slow, glowing: the pad everything else sits on.
+  pad: { oscs: [["sawtooth", -9, 0.5], ["sawtooth", 9, 0.5], ["sawtooth", 0, 0.25, -1]], q: 1.2, start: 1.2, open: 6, rest: 3.4, fAttack: 0.9, fDecay: 1.6, lfo: 0.13, attack: 0.55, decay: 1.2, sustain: 0.85, release: 1.8, level: 0.85, wet: 0.5 },
+  // Filter snaps open and settles: the classic synth-brass stab.
+  brass: { oscs: [["sawtooth", -5, 0.55], ["sawtooth", 6, 0.55]], q: 2.2, start: 0.9, open: 9, rest: 3, fAttack: 0.07, fDecay: 0.32, attack: 0.03, decay: 0.5, sustain: 0.75, release: 0.5, level: 1, wet: 0.32 },
+  // Saw plus an octave-up square, slow bow, bright and airy.
+  strings: { oscs: [["sawtooth", -12, 0.45], ["sawtooth", 11, 0.45], ["square", 3, 0.14, 1]], q: 0.7, start: 3, open: 8, rest: 6, fAttack: 0.5, fDecay: 1, lfo: 0.21, attack: 0.38, decay: 1, sustain: 0.9, release: 1.4, level: 0.85, wet: 0.45 },
+  // Short resonant pluck for arpeggios.
+  arp: { oscs: [["square", -4, 0.4], ["sawtooth", 5, 0.45]], q: 6, start: 2, open: 12, rest: 1.6, fAttack: 0.005, fDecay: 0.11, attack: 0.004, decay: 0.5, sustain: 0.25, release: 0.5, level: 1.2, wet: 0.42 },
+  // Sub-heavy, hollow and slow: gas-giant weather.
+  storm: { oscs: [["square", -7, 0.4, -1], ["sawtooth", 8, 0.4], ["triangle", 0, 0.5, -1]], q: 8, start: 0.8, open: 5, rest: 1.8, fAttack: 1.6, fDecay: 2.2, lfo: 0.07, attack: 0.8, decay: 2, sustain: 0.8, release: 2.4, level: 0.75, wet: 0.6 },
+};
+const jupiter = (name) => (ctx, freq, t, length, peak) => poly(ctx, freq, t, length, peak, JUPITER[name]);
+
 export const VOICES = [
   { id: "glass", name: "Glass", title: "FM electric piano: a bell-like strike that settles into a warm tone", play: glass },
   { id: "organ", name: "Organ", title: "Drawbar organ: perfectly steady, the easiest way to hear beating", play: organ },
   { id: "analog", name: "Analog", title: "Vintage poly synth: saw and sub through a sweeping filter", play: analog },
   { id: "reed", name: "Reed", title: "A plain reedy tone", play: reed },
+  { id: "jp-pad", pack: "Jupiter", name: "Pad", title: "Jupiter pad: wide detuned saws under a slow, drifting filter", play: jupiter("pad") },
+  { id: "jp-brass", pack: "Jupiter", name: "Brass", title: "Jupiter brass: the filter snaps open and settles", play: jupiter("brass") },
+  { id: "jp-strings", pack: "Jupiter", name: "Strings", title: "Jupiter strings: bright, airy and slow-bowed", play: jupiter("strings") },
+  { id: "jp-arp", pack: "Jupiter", name: "Arp", title: "Jupiter arp: a short resonant pluck", play: jupiter("arp") },
+  { id: "jp-storm", pack: "Jupiter", name: "Storm", title: "Jupiter storm: hollow, sub-heavy and very slow", play: jupiter("storm") },
 ];
 
 export const DEFAULT_VOICE = "glass";

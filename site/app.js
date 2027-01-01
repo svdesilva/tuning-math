@@ -15,6 +15,7 @@ import {
 } from "./tuning.js";
 import * as audio from "./audio.js";
 import { DEFAULT_VOICE, VOICES, voiceById } from "./voices.js";
+import { MODES, PACES, PROGRESSIONS, arpOrder, wideFrequency } from "./progressions.js";
 import { initSpotlight, initTheme, reduceMotion, typing } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
@@ -67,7 +68,15 @@ function play(groups, { length = 2.4, gap = 0.35 } = {}) {
 
 function buildSounds() {
   const seg = $("sound-seg");
+  let pack = null;
   for (const v of VOICES) {
+    if (v.pack && v.pack !== pack) {
+      pack = v.pack;
+      const tag = document.createElement("span");
+      tag.className = "pack-tag";
+      tag.textContent = pack;
+      seg.append(tag);
+    }
     const b = document.createElement("button");
     b.type = "button";
     b.className = "seg-btn";
@@ -88,6 +97,116 @@ function setSound(id, audition) {
   } catch {}
   // Let the visitor hear the new sound right away: a C major triad in the current tuning.
   if (audition) play([[0, 4, 7].map((d) => frequency(state.tuning, d, state.a4))], { length: 1.4 });
+}
+
+/* ---------- progressions ---------- */
+
+const prog = { id: PROGRESSIONS[0].id, pace: "mid", mode: "both", playing: false, timer: 0, next: 0, index: 0, release: null };
+
+function segFill(id, items, key) {
+  const box = $(id);
+  for (const it of items) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = id === "prog-chips" ? "chip" : "seg-btn";
+    b.dataset.id = it.id;
+    b.textContent = it.name;
+    if (it.about) b.title = it.about;
+    b.addEventListener("click", () => {
+      prog[key] = it.id;
+      if (key === "id") prog.index = 0;
+      paintProg();
+    });
+    box.append(b);
+  }
+}
+
+function paintProg() {
+  const p = PROGRESSIONS.find((x) => x.id === prog.id);
+  for (const [id, key] of [["prog-chips", "id"], ["pace-seg", "pace"], ["mode-seg", "mode"]])
+    for (const b of $(id).children) b.setAttribute("aria-pressed", String(b.dataset.id === prog[key]));
+  $("prog-about").textContent = p.about;
+  $("prog-chords").replaceChildren(
+    ...p.chords.map(([name], i) => {
+      const li = document.createElement("li");
+      li.textContent = name;
+      if (prog.playing && i === prog.current) li.className = "on";
+      return li;
+    }),
+  );
+  $("prog-play").setAttribute("aria-pressed", String(prog.playing));
+  $("prog-play-label").textContent = prog.playing ? "Stop" : "Play";
+}
+
+function scheduleChord(ctx, t) {
+  const p = PROGRESSIONS.find((x) => x.id === prog.id);
+  const bar = PACES.find((x) => x.id === prog.pace).seconds;
+  const i = prog.index % p.chords.length;
+  const degrees = p.chords[i][1];
+  const freqs = degrees.map((d) => wideFrequency(frequency, state.tuning, d, state.a4));
+  let end = t;
+  if (prog.mode !== "arp") {
+    const peak = 0.17 / Math.sqrt(freqs.length);
+    for (const f of freqs) end = Math.max(end, voice(ctx, null, f, t, bar * 0.96, peak));
+  } else {
+    end = Math.max(end, voice(ctx, null, freqs[0], t, bar * 0.96, 0.1)); // keep the bass under an arpeggio
+  }
+  if (prog.mode !== "chord") {
+    const steps = 8;
+    const upper = freqs.slice(1);
+    const arpVoice = voiceById(prog.mode === "both" ? "jp-arp" : state.sound);
+    arpOrder(upper.length, steps).forEach((n, k) => {
+      end = Math.max(end, arpVoice.play(ctx, upper[n] * 2, t + (k * bar) / steps, bar / steps * 0.8, prog.mode === "both" ? 0.055 : 0.11));
+    });
+  }
+  audio.busy(end);
+  const delay = Math.max(0, (t - ctx.currentTime) * 1000);
+  setTimeout(() => {
+    if (!prog.playing) return;
+    prog.current = i;
+    paintProg();
+  }, delay);
+  prog.index += 1;
+  return bar;
+}
+
+function tickProg() {
+  const ctx = audio.context();
+  if (!prog.playing || !ctx) return;
+  // Book chords a little ahead on the audio clock so timing never depends on timers.
+  while (prog.next < ctx.currentTime + 0.25) prog.next += scheduleChord(ctx, Math.max(prog.next, ctx.currentTime + 0.05));
+  prog.timer = setTimeout(tickProg, 80);
+}
+
+function toggleProg() {
+  if (prog.playing) {
+    prog.playing = false;
+    clearTimeout(prog.timer);
+    prog.release?.();
+    prog.release = null;
+    paintProg();
+    return;
+  }
+  const ctx = audio.start();
+  if (!ctx) return;
+  prog.playing = true;
+  prog.index = 0;
+  prog.current = -1;
+  prog.next = ctx.currentTime + 0.06;
+  prog.release = audio.hold();
+  tickProg();
+  paintProg();
+}
+
+function buildProg() {
+  segFill("prog-chips", PROGRESSIONS, "id");
+  segFill("pace-seg", PACES, "pace");
+  segFill("mode-seg", MODES, "mode");
+  $("prog-play").addEventListener("click", toggleProg);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && prog.playing) toggleProg();
+  });
+  paintProg();
 }
 
 /* ---------- keyboard ---------- */
@@ -356,6 +475,7 @@ function init() {
   audio.bindControls($("mute"), $("volume"));
   buildKeyboard();
   buildSounds();
+  buildProg();
 
   const refs = $("ref-seg");
   for (const r of REFS) {
