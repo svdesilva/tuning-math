@@ -7,7 +7,7 @@ export function initTheme(button) {
     const dark = document.documentElement.dataset.theme !== "light";
     button.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
     // The page has its own theme, so both media variants follow it.
-    for (const m of metas) m.content = dark ? "#0d0c0b" : "#f4f2ec";
+    for (const m of metas) m.content = dark ? "#03031a" : "#f3f1ee";
   };
   button.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";

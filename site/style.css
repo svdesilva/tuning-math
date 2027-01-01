@@ -3,8 +3,8 @@
    Glass and light: hairlines, soft inner glows, magenta for what is sounding, greys for the rest. */
 :root {
   --bar: rgba(255, 255, 255, 0.16);          /* slider and meter tracks */
-  --knock: #161513;                           /* knockout stroke around marks on glass */
-  --glow: rgba(226, 100, 157, 0.55);          /* light from a sounding note */
+  --knock: #0a0a24;                           /* knockout stroke around marks on glass */
+  --glow: rgba(224, 165, 144, 0.55);          /* light from a sounding note */
   --sheen: rgba(255, 255, 255, 0.045);
   --s-2: #a1a1a6;                             /* second data series */
   --s-3: #6e6e73;                             /* third data series */
@@ -12,7 +12,7 @@
 :root[data-theme="light"] {
   --bar: rgba(0, 0, 0, 0.14);
   --knock: #fbfaf7;
-  --glow: rgba(184, 45, 114, 0.38);
+  --glow: rgba(163, 87, 63, 0.38);
   --sheen: rgba(255, 255, 255, 0.55);
   --s-2: #6e6e73;
   --s-3: #a1a1a6;
