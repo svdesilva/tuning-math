@@ -69,6 +69,10 @@
           <input class="field a4" id="a4" type="number" min="380" max="480" step="0.5" value="440" inputmode="decimal"><span class="unit">Hz</span>
         </div>
       </div>
+      <div class="sound-row">
+        <span class="ref-label" id="sound-label">Sound</span>
+        <div class="seg" role="group" aria-labelledby="sound-label" id="sound-seg"></div>
+      </div>
       <div class="keyboard" id="keyboard" role="group" aria-label="One octave from middle C"></div>
       <p class="hint kb-hint">Tap a key<span class="desk-only">, or play with your computer keyboard: <kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> … <kbd>K</kbd></span>. Each key shows its distance from equal temperament in cents.<span class="desk-only"> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> switch tunings.</span></p>
     </section>
@@ -133,7 +137,7 @@
       <article>
         <h3>Why intervals beat</h3>
         <p>Real tones have overtones. In a pure 5/4 third, the fifth overtone of C and the fourth of E coincide. Nudge E by 14 cents, as equal temperament does, and those two overtones drift past each other about ten times a second. That pulsing is the beating.</p>
-        <p>The synth here uses a rich, steady tone so the overtones are there to beat.</p>
+        <p>Every sound here is synthesized with overtones and no vibrato or chorus, so there is always something to beat. <strong>Organ</strong> is the steadiest; <strong>Glass</strong> is the prettiest.</p>
       </article>
       <article>
         <h3>Three tunings</h3>
