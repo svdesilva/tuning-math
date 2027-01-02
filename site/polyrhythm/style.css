@@ -1,10 +1,38 @@
 /* Music math trio (tuning-math, polyrhythm-lcm, mod12-melody) on the SdS design system.
    sds.css carries the tokens and components; this file adds what the three instruments share.
    Glass and light: hairlines, soft inner glows, magenta for what is sounding, greys for the rest. */
+/* Site hue: rose. Every SdS site shares sds.css; each one tints the paper, glass,
+   halo, accent and its field of light with a hue of its own, so the sites stand apart. */
+:root {
+  --paper: #0f0b22;
+  --paper-2: #18132d;
+  --rule: #322947;
+  --accent: #f59ac0;
+  --accent-soft: rgba(245, 154, 192, 0.14);
+  --focus: rgba(245, 154, 192, 0.6);
+  --halo-1: rgba(245, 154, 192, 0.14);
+  --halo-2: rgba(245, 154, 192, 0.07);
+  --glass-bg: linear-gradient(180deg, rgba(250, 199, 220, 0.075), rgba(245, 154, 192, 0.03));
+  --glass-border: rgba(250, 204, 224, 0.12);
+  --field-base: 252,223,235;
+  --field-rose: 245,154,192;
+}
+:root[data-theme="light"] {
+  --paper: #f0e9e8;
+  --paper-2: #f9f5f4;
+  --accent: #b2386c;
+  --accent-soft: rgba(178, 56, 108, 0.1);
+  --focus: rgba(178, 56, 108, 0.5);
+  --halo-1: rgba(178, 56, 108, 0.1);
+  --halo-2: rgba(178, 56, 108, 0.05);
+  --field-base: 78,29,65;
+  --field-rose: 178,56,108;
+}
+
 :root {
   --bar: rgba(255, 255, 255, 0.16);          /* slider and meter tracks */
   --knock: #0a0a24;                           /* knockout stroke around marks on glass */
-  --glow: rgba(224, 165, 144, 0.55);          /* light from a sounding note */
+  --glow: color-mix(in srgb, var(--accent) 55%, transparent);          /* light from a sounding note */
   --sheen: rgba(255, 255, 255, 0.045);
   --s-2: #a1a1a6;                             /* second data series */
   --s-3: #6e6e73;                             /* third data series */
@@ -12,7 +40,7 @@
 :root[data-theme="light"] {
   --bar: rgba(0, 0, 0, 0.14);
   --knock: #fbfaf7;
-  --glow: rgba(163, 87, 63, 0.38);
+  --glow: color-mix(in srgb, var(--accent) 38%, transparent);
   --sheen: rgba(255, 255, 255, 0.55);
   --s-2: #6e6e73;
   --s-3: #a1a1a6;
